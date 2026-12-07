@@ -1227,6 +1227,7 @@ async function onAction(ev){
   if(action === 'role-open'){
     state.loginRole = el.dataset.role;
     state.loginError = '';
+    if(state.loginRole === 'admin'){ await doRoleLogin(); return; } // 관리자: 코드 입력 없이 바로 접속
     render();
     const inp = document.getElementById('role-code');
     if(inp) inp.focus();
@@ -1724,8 +1725,9 @@ async function onAction(ev){
 
 async function doRoleLogin(){
   const codeInput = document.getElementById('role-code');
-  const code = codeInput ? codeInput.value.trim() : '';
   const role = state.loginRole;
+  // 관리자는 접근 코드 입력 없이 바로 접속 (2026-12-07 요청)
+  const code = role === 'admin' ? ROLE_CODES.admin : (codeInput ? codeInput.value.trim() : '');
   try{
     const cred = await firebase.auth().signInAnonymously();
     const uid = cred.user.uid;
