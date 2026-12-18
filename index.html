@@ -546,7 +546,7 @@ function roleLabel(role){
   return role === 'worker' ? '작업자' : role === 'inspector' ? '검사관' : role === 'monitor' ? '모니터링' : '관리자';
 }
 
-const APP_VERSION = 'v26';
+const APP_VERSION = 'v27';
 
 function viewLogin(){
   return h`
@@ -622,6 +622,19 @@ function chickenTag(t){
 
 function vehicleBlock(e){
   return `<div class="v-block"><span class="v-code">${esc(e.vehicleCode)}</span><span class="v-num">(${esc(e.vehicleNumber)})</span></div>`;
+}
+
+// 라인 이동·신규 등록·농가 변경 차량을 같은 라인의 같은 농가 차량 맨 아래에 배치 (같은 농가가 없으면 맨 아래)
+function placeAfterSameFarm(entry){
+  const others = state.entries.filter(x => x.line === entry.line && x.id !== entry.id);
+  const same = others.filter(x => x.farmName === entry.farmName);
+  if(!same.length){
+    entry.seq = others.reduce((m, x) => Math.max(m, x.seq || 0), 0) + 1;
+    return;
+  }
+  const anchor = same.reduce((m, x) => Math.max(m, x.seq || 0), 0);
+  others.forEach(x => { if((x.seq || 0) > anchor) x.seq = (x.seq || 0) + 1; });
+  entry.seq = anchor + 1;
 }
 
 function sortEntriesForDisplay(line){
@@ -1452,6 +1465,7 @@ async function onAction(ev){
     if(!e) return;
     if(state.closedByLine[e.line]) return;
     state.confirmEntryId = id;
+    state.confirmOrig = { line: e.line, injectOrder: e.injectOrder, waitState: e.waitState, status: e.status };
     const matchedFarm = state.farms.find(f => f.name === e.farmName);
     state.confirmFarmEdit = matchedFarm ? {
       farmMode: 'list',
@@ -1474,6 +1488,9 @@ async function onAction(ev){
     render();
   }
   else if(action === 'cancel-confirm'){
+    const ce = state.entries.find(x => x.id === state.confirmEntryId);
+    if(ce && state.confirmOrig) Object.assign(ce, state.confirmOrig);
+    state.confirmOrig = null;
     state.view = 'workerMain';
     render();
   }
@@ -1540,12 +1557,11 @@ async function onAction(ev){
     e.injectOrder = injectOrder;
     e.waitState = waitState;
     e.status = injectOrder ? '투입완료' : '대기';
-    if(farmChanged){
-      const maxSeq = state.entries
-        .filter(x => x.line === e.line && x.farmName === newFarmName && x.id !== e.id)
-        .reduce((m, x) => Math.max(m, x.seq), 0);
-      e.seq = maxSeq + 1;
+    const lineMoved = !!(state.confirmOrig && state.confirmOrig.line !== e.line);
+    if(farmChanged || lineMoved){
+      placeAfterSameFarm(e);
     }
+    state.confirmOrig = null;
     await saveEntries(state.date, state.entries);
     state.lastSynced = new Date();
     state.view = 'workerMain';
@@ -1933,7 +1949,6 @@ async function handleSaveEntry(){
     await saveVehicles();
   }
 
-  const seq = state.entries.filter(e => e.line === ne.line).length + 1;
   let { injectOrder, waitState } = parseOrderValue(ne.order);
 
   if(ne.forceOrder){
@@ -1947,7 +1962,7 @@ async function handleSaveEntry(){
     id: uid(),
     date: state.date,
     line: ne.line,
-    seq,
+    seq: 0,
     vehicleNumber,
     vehicleCode,
     farmName,
@@ -1960,12 +1975,13 @@ async function handleSaveEntry(){
     waitState,
     inspected: false
   };
+  placeAfterSameFarm(entry);
   state.entries.push(entry);
   await saveEntries(state.date, state.entries);
   state.lastSynced = new Date();
   state.view = 'workerMain';
   render();
-  scrollToBottom();
+  scrollToEntry(entry.id);
 }
 
 function syncAdminDraftInputs(){
