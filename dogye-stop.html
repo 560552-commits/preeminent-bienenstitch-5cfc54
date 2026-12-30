@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>도계정지일보</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f3,#16191c);--panel:light-dark(#d5dbe0,#22272c);--card:light-dark(#fff,#1d2125);--ink:light-dark(#111,#f1f3f4);--sub:light-dark(#555c63,#a3abb2);--line:light-dark(#c3cad0,#343a40);--red:#e8251a;--k1:light-dark(#2e6f8e,#6fb3d2);--k2:light-dark(#d4700a,#f2a14a);--k3:light-dark(#1f5aa6,#7aa8ee);--k4:light-dark(#7a8188,#9aa1a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Inter Tight",Inter,"Noto Sans KR",sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 14px}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--sub);font-size:13px}
+td.l,th.l{text-align:left}
+.panel{background:var(--card);border-radius:12px;padding:16px;margin-bottom:20px}
+.panel h2{font-size:18px;margin:0 0 10px}
+.note{font-size:13px;color:var(--sub);margin:8px 0 0}
+body.feed>*{display:none!important}body.feed>#feedBox{display:block!important;padding:12px 16px;font-size:14px;color:var(--sub)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.scroll .name{position:sticky;inset-inline-start:0;background:var(--card)}}
+</style>
+</head>
+<body>
+<div id="feedBox" hidden>도계정지일보 연동 중…</div>
+
+<style>
+header{background:#111;color:#fff}
+header .wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:64px;padding-block:8px}
+header h1{font-size:20px;margin:0;font-weight:600;flex:1}
+header button{background:#22272c;color:#fff;border-color:#3a4148}
+#dl{background:var(--red);border-color:var(--red);font-weight:600}
+</style>
+<header><div class="wrap">
+  <h1>도계정지일보</h1>
+  <button id="addBtn">정지 등록</button>
+  <button id="dl" hidden>엑셀 다운로드</button>
+</div></header>
+
+<style>
+.bar{background:var(--panel)}
+.bar .wrap{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-block:12px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-width:56px;font-weight:600;background:var(--card)}
+.seg button[aria-pressed=true]{background:#111;color:#fff}
+.bar input[type=date]{width:auto}
+#pTitle{font-weight:600;font-size:17px;margin-inline-start:6px}
+</style>
+<div class="bar"><div class="wrap">
+  <div class="seg" role="group" aria-label="조회 단위">
+    <button data-m="d">일</button><button data-m="w">주</button><button data-m="m" aria-pressed="true">월</button><button data-m="y">연</button>
+  </div>
+  <button id="prev" aria-label="이전 기간">‹</button>
+  <input type="date" id="anchor" aria-label="기준 날짜">
+  <button id="next" aria-label="다음 기간">›</button>
+  <span id="pTitle"></span>
+</div></div>
+
+<style>
+.hero{background:var(--panel);padding:4px 0 20px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:20px}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:12px;padding:18px}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.big .num{font-size:clamp(24px,2.6vw,32px);font-weight:700;line-height:1.15;display:block;white-space:nowrap;margin-top:2px}
+.big .num u{text-decoration:none;font-size:.55em;font-weight:600;color:var(--sub);margin:0 3px 0 1px}
+.big small{color:var(--sub);font-size:13px}
+.lines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px;font-size:14px}
+.lines div{border-top:1px solid var(--line);padding-top:8px}
+.lines b{font-size:15px;font-weight:600;white-space:nowrap}
+.kbar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin-top:14px;background:var(--bg)}
+.legend{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin-top:10px}.legend span{white-space:nowrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:4px;vertical-align:-1px}
+#chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;align-items:end;height:200px;margin-top:10px}
+#chart button{height:100%;display:flex;flex-direction:column-reverse;padding:0 2px;border:0;background:none;border-radius:4px;min-height:0;position:relative}
+#chart button.sel{background:light-dark(#eef1f3,#2a3036);outline:1px solid var(--red)}
+#chart span{display:block;width:100%}
+#chart em{position:absolute;top:-2px;left:0;right:0;font-style:normal;font-size:11px;color:var(--sub);text-align:center}
+.axis{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;font-size:12px;color:var(--sub);text-align:center;margin-top:4px}
+</style>
+<section class="hero"><div class="wrap">
+  <div class="card">
+    <div class="big">
+      <div><small>정지 건수</small><span class="num" id="rCnt">—</span></div>
+      <div><small>지연 시간</small><span class="num" id="rMin">—</span></div>
+    </div>
+    <div class="lines" id="rLines"></div>
+    <div class="kbar" id="rK"></div>
+    <div class="legend" id="rLeg"></div>
+  </div>
+  <div class="card">
+    <h2 style="font-size:16px;margin:0" id="cTitle">월별 지연 시간</h2>
+    <div class="legend" id="cLeg"></div>
+    <div id="chart"></div>
+    <div class="axis" id="cAxis"></div>
+  </div>
+</div></section>
+
+<style>
+main{padding-top:20px}
+.two{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:6px}
+tr.sum td{font-weight:700;background:light-dark(#f2f4f6,#23282d)}
+tr.cur td{background:light-dark(#fff3f2,#3a2422)}
+.nt textarea{width:100%;min-height:96px;resize:vertical}
+.nt .row{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.nlist{margin:10px 0 0;padding:0;list-style:none;font-size:14px}
+.nlist li{border-top:1px solid var(--line);padding:6px 0}
+.nlist b{color:var(--sub);font-weight:600;margin-inline-end:6px}
+</style>
+<main class="wrap">
+  <p id="status" class="note">불러오는 중…</p>
+  <div class="two">
+    <div class="panel">
+      <h2>공정별 지연 누적</h2>
+      <div class="scroll"><table id="kTable"></table></div>
+      <p class="note" id="kNote"></p>
+    </div>
+    <div class="panel nt">
+      <h2 id="nTitle">특이사항</h2>
+      <textarea id="nText" aria-label="특이사항"></textarea>
+      <div class="row"><button id="nSave">특이사항 저장</button><span class="note" id="nMsg"></span></div>
+      <ul class="nlist" id="nList"></ul>
+    </div>
+  </div>
+
+<style>
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.filters input{flex:1 1 200px}
+td.memo{white-space:normal;text-align:left;min-width:240px}
+tr.click{cursor:pointer}tr.click:hover td{background:light-dark(#f6f7f8,#23282d)}
+.tag{font-size:11px;color:var(--sub);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-inline-start:4px}
+</style>
+  <div class="panel">
+    <h2 id="lTitle">정지 목록</h2>
+    <div class="filters">
+      <input id="q" type="search" placeholder="설비명·현상 검색 (예: 탑지, MD, 연결지연)" aria-label="검색">
+      <select id="fCat" aria-label="공정"><option value="">전체 공정</option></select>
+      <select id="fLine" aria-label="라인"><option value="">전체 라인</option><option value="1">1라인</option><option value="2">2라인</option><option value="1,2">1·2라인</option></select>
+      <select id="fScope" aria-label="검색 범위"><option value="p">선택 기간</option><option value="y">올해 전체</option></select>
+    </div>
+    <div class="scroll"><table id="eTable"></table></div>
+    <p class="note">행을 누르면 고칠 수 있습니다. 「카톡」 표시는 신-오피공지방·배차방 대화를 보고 채운 건입니다.</p>
+  </div>
+</main>
+
+<style>
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto;z-index:10}
+#dlg[hidden]{display:none}
+#dlg form{background:var(--card);border-radius:12px;padding:18px;width:min(720px,100%)}
+#dlg h2{margin:0 0 12px;font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.grid label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--sub)}
+.grid .w2{grid-column:span 2}.grid .w3{grid-column:1/-1}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid .w2{grid-column:1/-1}}
+.acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+#fSave{background:#111;color:#fff;border-color:#111;font-weight:600}
+#fDel{color:var(--red)}
+</style>
+<div id="dlg" hidden><form id="f">
+  <h2 id="fTitle">정지 등록</h2>
+  <div class="grid">
+    <label>일자<input type="date" id="eDate" required></label>
+    <label>공정<select id="eCat"></select></label>
+    <label>라인<select id="eLine"><option value="1">1라인</option><option value="2">2라인</option><option value="1,2">1·2라인</option><option value="">미기재</option></select></label>
+    <label>설비명<input id="eEquip" placeholder="예: ME, 가스피트"></label>
+    <label>발생시간<input type="time" id="eStart"></label>
+    <label>재가동시간<input type="time" id="eEnd"></label>
+    <label>지연시간(분)<input type="number" id="eMin" min="0" inputmode="numeric"></label>
+    <label class="w2">현상<input id="eSym"></label>
+    <label class="w3">원인<input id="eCause"></label>
+    <label class="w3">즉시조치내용<input id="eAct"></label>
+    <label class="w2">개선방향<input id="ePlan"></label>
+    <label>담당자<input id="eOwner"></label>
+  </div>
+  <div class="acts"><button id="fSave" type="submit">저장</button><button type="button" id="fCancel">닫기</button><button type="button" id="fDel" hidden>삭제</button><span class="note" id="fMsg"></span></div>
+</form></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
+<script>
+window.HUB = (() => {
+  firebase.initializeApp({apiKey:"AIzaSyC7Nqh-xfwtsn72e9XWiahV0-6FH4jjBLs",authDomain:"hgcm-product.firebaseapp.com",databaseURL:"https://hgcm-product-default-rtdb.firebaseio.com",projectId:"hgcm-product",storageBucket:"hgcm-product.firebasestorage.app",messagingSenderId:"41646676068",appId:"1:41646676068:web:b69ffeed8c8268c4ca6771"});
+  const ready = firebase.auth().signInAnonymously().then(() => firebase.database());
+  const clean = v => JSON.parse(JSON.stringify(v));
+  const mk = (f, root) => ({
+    collection: c => ({ onSnapshot(cb, err){ f.ref(root + '/' + c).on('value', s => { const v = s.val() || {}; cb({docs: Object.keys(v).map(k => ({id: k, data: () => v[k]}))}); }, err); } }),
+    doc: p => { const r = f.ref(root + '/' + p); return { set: v => r.set(clean(v)), delete: () => r.remove(), onSnapshot(cb, err){ r.on('value', s => cb({exists: s.exists(), data: () => s.val()}), err); } }; }
+  });
+  return {
+    db: root => ready.then(f => mk(f, root)),
+    raw: () => ready,
+    dl: { save: async ({filename, data}) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data])); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } }
+  };
+})();
+</script>
+
+<script>
+{
+const CATS = [['생계차량','var(--k1)'],['유니로드','var(--k2)'],['스톡','var(--k3)'],['기타','var(--k4)']];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parseD = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+function isoWeek(d){ const t = new Date(d.getFullYear(), d.getMonth(), d.getDate()); const day = (t.getDay()+6)%7; t.setDate(t.getDate()-day+3); const wy = t.getFullYear(); const f = new Date(wy,0,4); return {y:wy, w:1+Math.round(((t-f)/864e5 - 3 + ((f.getDay()+6)%7))/7)}; }
+const monday = d => { const t = new Date(d.getFullYear(), d.getMonth(), d.getDate()); t.setDate(t.getDate()-((t.getDay()+6)%7)); return t; };
+const hm = m => m == null ? '—' : m < 60 ? `${m}분` : `${Math.floor(m/60)}시간 ${String(m%60).padStart(2,'0')}분`;
+const hmS = m => `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
+const md = d => `${d.getMonth()+1}/${d.getDate()}`;
+const wd = '일월화수목금토';
+const today = new Date();
+
+let feed = null;
+let ev = {}, notes = {}, db = null, dl = null, mode = 'm', anchor = new Date(today.getFullYear(), today.getMonth(), today.getDate()), editId = null;
+
+function range(m, a){
+  if(m === 'd') return [ymd(a), ymd(a)];
+  if(m === 'w'){ const s = monday(a), e = new Date(s); e.setDate(s.getDate()+6); return [ymd(s), ymd(e)]; }
+  if(m === 'm') return [ymd(new Date(a.getFullYear(), a.getMonth(), 1)), ymd(new Date(a.getFullYear(), a.getMonth()+1, 0))];
+  return [`${a.getFullYear()}-01-01`, `${a.getFullYear()}-12-31`];
+}
+const inR = (e, r) => e.date >= r[0] && e.date <= r[1];
+const list = r => Object.values(ev).filter(e => inR(e, r)).sort((a,b) => (a.date+(a.start||'')) < (b.date+(b.start||'')) ? -1 : 1);
+const tot = L => L.reduce((s,e) => s + (+e.min||0), 0);
+const lineHas = (e, n) => String(e.line||'').split(',').includes(n);
+function noteKey(m, a){ if(m === 'd') return 'd-'+ymd(a); if(m === 'w'){ const k = isoWeek(a); return `w-${k.y}-W${String(k.w).padStart(2,'0')}`; } if(m === 'm') return `m-${a.getFullYear()}-${String(a.getMonth()+1).padStart(2,'0')}`; return 'y-'+a.getFullYear(); }
+function title(m, a){ const r = range(m, a), s = parseD(r[0]), e = parseD(r[1]);
+  if(m === 'd') return `${a.getFullYear()}년 ${md(a)}(${wd[a.getDay()]})`;
+  if(m === 'w'){ const k = isoWeek(a); return `${k.y}년 ${k.w}주차 · ${md(s)}~${md(e)}`; }
+  if(m === 'm') return `${a.getFullYear()}년 ${a.getMonth()+1}월`;
+  return `${a.getFullYear()}년 전체`; }
+
+function renderHero(){
+  const r = range(mode, anchor), L = list(r), T = tot(L);
+  $('pTitle').textContent = title(mode, anchor);
+  $('rCnt').innerHTML = `${L.length}<u>건</u>`; $('rMin').innerHTML = T < 60 ? `${T}<u>분</u>` : `${Math.floor(T/60)}<u>시간</u>${String(T%60).padStart(2,'0')}<u>분</u>`;
+  const ln = n => { const X = L.filter(e => lineHas(e, n)); return `<div>${n}라인<br><b>${X.length}건 · ${hm(tot(X))}</b></div>`; };
+  $('rLines').innerHTML = ln('1') + ln('2');
+  $('rK').innerHTML = T ? CATS.map(([k,c]) => { const v = tot(L.filter(e => e.cat === k)); return v ? `<span style="width:${v/T*100}%;background:${c}" title="${k} ${hm(v)}"></span>` : ''; }).join('') : '';
+  $('rLeg').innerHTML = CATS.map(([k,c]) => { const X = L.filter(e => e.cat === k); return `<span><i style="background:${c}"></i>${k} ${X.length}건 · ${hm(tot(X))}</span>`; }).join('');
+  // chart: months of anchor year
+  const y = anchor.getFullYear(), M = [];
+  for(let m=0; m<12; m++){ const rr = [ymd(new Date(y,m,1)), ymd(new Date(y,m+1,0))], X = list(rr); M.push({m, X, t: tot(X)}); }
+  const mx = Math.max(60, ...M.map(o => o.t));
+  $('cTitle').textContent = `${y}년 월별 지연 시간`;
+  $('cLeg').innerHTML = CATS.map(([k,c]) => `<span><i style="background:${c}"></i>${k}</span>`).join('');
+  $('chart').innerHTML = M.map(o => `<button data-m="${o.m}" class="${mode==='m'&&anchor.getMonth()===o.m?'sel':''}" title="${o.m+1}월 ${o.X.length}건 ${hm(o.t)}" aria-label="${o.m+1}월 ${o.X.length}건 ${hm(o.t)}">${CATS.map(([k,c]) => { const v = tot(o.X.filter(e => e.cat === k)); return v ? `<span style="height:${v/mx*88}%;background:${c}"></span>` : ''; }).join('')}<em>${o.t ? hmS(o.t) : ''}</em></button>`).join('');
+  $('cAxis').innerHTML = M.map(o => `<span>${o.m+1}월</span>`).join('');
+}
+
+function renderCats(){
+  const r = range(mode, anchor), a = anchor, rw = range('w', a), rm = range('m', a), ry = range('y', a);
+  const cut = ymd(a) < ry[1] && mode !== 'y' ? ymd(a) : null;
+  const upto = rr => cut ? [rr[0], rr[1] < cut ? rr[1] : cut] : rr;
+  const cols = [['선택 기간', r], [`${isoWeek(a).w}주 누적`, upto(rw)], [`${a.getMonth()+1}월 누적`, upto(rm)], [`${a.getFullYear()}년 누적`, upto(ry)]];
+  if(mode === 'w') cols.splice(1,1); if(mode === 'm') cols.splice(2,1); if(mode === 'y') cols.splice(1,3);
+  let h = `<thead><tr><th class="l name">공정</th>${cols.map(c => `<th colspan="2">${c[0]}</th>`).join('')}</tr><tr><th></th>${cols.map(() => '<th>건수</th><th>시간</th>').join('')}</tr></thead><tbody>`;
+  const Ls = cols.map(c => list(c[1]));
+  for(const [k,c] of CATS) h += `<tr><td class="l name"><span class="dot" style="background:${c}"></span>${k}</td>${Ls.map(L => { const X = L.filter(e => e.cat === k); return `<td>${X.length}</td><td>${hm(tot(X))}</td>`; }).join('')}</tr>`;
+  h += `<tr class="sum"><td class="l name">합계</td>${Ls.map(L => `<td>${L.length}</td><td>${hm(tot(L))}</td>`).join('')}</tr></tbody>`;
+  $('kTable').innerHTML = h;
+  $('kNote').textContent = cut ? `주·월·연 누적은 ${md(a)}까지입니다. 기준 날짜를 바꾸면 그날까지 다시 계산합니다.` : '';
+}
+
+function renderNotes(){
+  const k = noteKey(mode, anchor), lab = {d:'오늘',w:'이번 주',m:'이번 달',y:'올해'}[mode];
+  $('nTitle').textContent = `특이사항 · ${title(mode, anchor)}`;
+  if(document.activeElement !== $('nText')) $('nText').value = notes[k]?.text || '';
+  $('nText').placeholder = `${lab} 특이사항을 적어 주세요`;
+  const r = range(mode, anchor);
+  const sub = Object.entries(notes).filter(([key, v]) => key !== k && v?.text && key.startsWith('d-') && key.slice(2) >= r[0] && key.slice(2) <= r[1]).sort();
+  $('nList').innerHTML = mode === 'd' ? '' : sub.map(([key, v]) => { const d = parseD(key.slice(2)); return `<li><b>${md(d)}(${wd[d.getDay()]})</b>${esc(v.text)}</li>`; }).join('');
+}
+
+function renderList(){
+  const q = $('q').value.trim().toLowerCase(), fc = $('fCat').value, fl = $('fLine').value;
+  const r = $('fScope').value === 'y' ? range('y', anchor) : range(mode, anchor);
+  let L = list(r);
+  if(fc) L = L.filter(e => e.cat === fc);
+  if(fl) L = L.filter(e => fl === '1,2' ? e.line === '1,2' : lineHas(e, fl));
+  if(q) L = L.filter(e => [e.equip, e.sym, e.cause, e.act, e.plan, e.cat].join(' ').toLowerCase().includes(q));
+  $('lTitle').textContent = `정지 목록 · ${L.length}건 · ${hm(tot(L))}`;
+  let h = `<thead><tr><th class="l name">일자</th><th class="l">공정</th><th>라인</th><th class="l">설비명</th><th>발생</th><th>재가동</th><th>지연</th><th class="l">현상 / 원인 / 조치</th></tr></thead><tbody>`;
+  const c = Object.fromEntries(CATS);
+  for(const e of L.slice().reverse()){ const d = parseD(e.date);
+    const memo = [e.sym, e.cause && '원인: '+e.cause, e.act && '조치: '+e.act, e.plan && '개선: '+e.plan].filter(Boolean).map(esc).join(' · ');
+    h += `<tr class="click" data-id="${esc(e.id)}"><td class="l name">${md(d)}(${wd[d.getDay()]})</td><td class="l"><span class="dot" style="background:${c[e.cat]||'var(--k4)'}"></span>${esc(e.cat)}</td><td>${esc(e.line ? e.line.replace(',', '·') : '—')}</td><td class="l">${esc(e.equip)}</td><td>${esc(e.start)}</td><td>${esc(e.end)}</td><td>${hm(+e.min||0)}</td><td class="memo">${memo}${e.src==='카톡'?'<span class="tag">카톡</span>':''}</td></tr>`; }
+  if(!L.length) h += `<tr><td class="l" colspan="8">해당 기간에 정지 기록이 없습니다.</td></tr>`;
+  $('eTable').innerHTML = h + '</tbody>';
+}
+
+function emitFeed(){ if(!feed) return; const days = {};
+  for(const e of Object.values(ev)){ const t = `${e.equip ? e.equip+' ' : ''}${e.sym || e.cat} ${+e.min||0}분`; for(const k of ['1','2']) if(lineHas(e, k)){ const d = days[e.date] ||= {l1:[], l2:[]}; d['l'+k].push([e.start||'', t]); } }
+  for(const d of Object.values(days)) for(const k of ['l1','l2']) d[k] = d[k].sort().map(x => x[1]);
+  $('feedBox').textContent = `도계정지일보 연동 · 정지 기록 ${Object.keys(ev).length}건을 설비 가동효율 비고에 보내는 중`;
+  try { feed.emit({type:'stops', days}); } catch(err){} }
+function renderAll(){ emitFeed(); for(const b of document.querySelectorAll('.seg button')) b.setAttribute('aria-pressed', b.dataset.m === mode); $('anchor').value = ymd(anchor); renderHero(); renderCats(); renderNotes(); renderList(); }
+
+// controls
+for(const b of document.querySelectorAll('.seg button')) b.onclick = () => { mode = b.dataset.m; renderAll(); };
+const step = s => { const a = new Date(anchor); if(mode === 'd') a.setDate(a.getDate()+s); else if(mode === 'w') a.setDate(a.getDate()+7*s); else if(mode === 'm'){ a.setDate(1); a.setMonth(a.getMonth()+s); } else a.setFullYear(a.getFullYear()+s); anchor = a; renderAll(); };
+$('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
+$('anchor').onchange = () => { if($('anchor').value){ anchor = parseD($('anchor').value); renderAll(); } };
+$('chart').onclick = e => { const b = e.target.closest('[data-m]'); if(!b) return; mode = 'm'; anchor = new Date(anchor.getFullYear(), +b.dataset.m, 1); renderAll(); };
+for(const id of ['q','fCat','fLine','fScope']) $(id).addEventListener('input', renderList);
+$('fCat').innerHTML += CATS.map(([k]) => `<option>${k}</option>`).join('');
+$('eCat').innerHTML = CATS.map(([k]) => `<option>${k}</option>`).join('');
+
+$('nSave').onclick = async () => { const k = noteKey(mode, anchor), text = $('nText').value.trim();
+  if(!db){ $('nMsg').textContent = '저장소에 연결되지 않았습니다.'; return; }
+  try { if(text) await db.doc('notes/'+k).set({key:k, text}); else await db.doc('notes/'+k).delete(); notes[k] = text ? {key:k, text} : undefined; $('nMsg').textContent = '저장했습니다.'; renderNotes(); }
+  catch(err){ $('nMsg').textContent = '저장하지 못했습니다.'; } };
+
+// edit dialog
+const F = {eDate:'date', eCat:'cat', eLine:'line', eEquip:'equip', eStart:'start', eEnd:'end', eMin:'min', eSym:'sym', eCause:'cause', eAct:'act', ePlan:'plan', eOwner:'owner'};
+function openDlg(id){ editId = id; const e = id ? ev[id] : {date: ymd(anchor), cat:'기타', line:'2'};
+  for(const [i,k] of Object.entries(F)) $(i).value = e[k] ?? '';
+  $('fTitle').textContent = id ? '정지 기록 수정' : '정지 등록'; $('fDel').hidden = !id; $('fDel').dataset.armed = ''; $('fDel').textContent = '삭제'; $('fMsg').textContent = ''; $('dlg').hidden = false; $('eEquip').focus(); }
+const calcMin = () => { const s = $('eStart').value, e = $('eEnd').value; if(s && e){ let m = (+e.slice(0,2)*60 + +e.slice(3)) - (+s.slice(0,2)*60 + +s.slice(3)); if(m < 0) m += 1440; $('eMin').value = m; } };
+$('eStart').addEventListener('change', calcMin); $('eEnd').addEventListener('change', calcMin);
+$('addBtn').onclick = () => openDlg(null);
+$('fCancel').onclick = () => { $('dlg').hidden = true; };
+$('dlg').addEventListener('click', e => { if(e.target === $('dlg')) $('dlg').hidden = true; });
+addEventListener('keydown', e => { if(e.key === 'Escape') $('dlg').hidden = true; });
+$('eTable').onclick = e => { const r = e.target.closest('[data-id]'); if(r) openDlg(r.dataset.id); };
+$('f').onsubmit = async e => { e.preventDefault(); if(!db){ $('fMsg').textContent = '저장소에 연결되지 않았습니다.'; return; }
+  const rec = {}; for(const [i,k] of Object.entries(F)){ const v = $(i).value.trim(); if(v !== '' || k === 'line') rec[k] = k === 'min' ? +v : v; }
+  if(!rec.date || rec.min == null || isNaN(rec.min)){ $('fMsg').textContent = '일자와 지연시간을 넣어 주세요.'; return; }
+  const old = editId ? ev[editId] : null; if(old?.src) rec.src = old.src;
+  const id = editId || rec.date.replace(/-/g,'') + '-n' + Date.now().toString(36); rec.id = id;
+  try { await db.doc('events/'+id).set(rec); ev[id] = rec; $('dlg').hidden = true; anchor = parseD(rec.date); renderAll(); $('status').textContent = `${rec.date} 정지 기록을 저장했습니다.`; }
+  catch(err){ $('fMsg').textContent = '저장하지 못했습니다: ' + (err?.message || err); } };
+$('fDel').onclick = async () => { const b = $('fDel'); if(!b.dataset.armed){ b.dataset.armed = '1'; b.textContent = '한 번 더 누르면 삭제'; return; }
+  try { await db.doc('events/'+editId).delete(); delete ev[editId]; $('dlg').hidden = true; renderAll(); } catch(err){ $('fMsg').textContent = '삭제하지 못했습니다.'; } };
+
+// excel
+$('dl').onclick = async () => { if(!window.XLSX || !dl) return;
+  const y = anchor.getFullYear(), L = list(range('y', anchor)), wb = XLSX.utils.book_new();
+  const rows = [['일자','요일','주차','공정','라인','설비명','발생시간','재가동시간','지연(분)','현상','원인','즉시조치내용','개선방향','담당자','출처']];
+  for(const e of L){ const d = parseD(e.date); rows.push([e.date, wd[d.getDay()], isoWeek(d).w+'주', e.cat, e.line||'', e.equip||'', e.start||'', e.end||'', +e.min||0, e.sym||'', e.cause||'', e.act||'', e.plan||'', e.owner||'', e.src||'']); }
+  const mo = [['월', ...CATS.flatMap(([k]) => [k+' 건수', k+' 분']), '합계 건수', '합계 분']];
+  for(let m=0; m<12; m++){ const X = list([ymd(new Date(y,m,1)), ymd(new Date(y,m+1,0))]); mo.push([(m+1)+'월', ...CATS.flatMap(([k]) => { const Z = X.filter(e => e.cat === k); return [Z.length, tot(Z)]; }), X.length, tot(X)]); }
+  const wk = [['주차','시작', ...CATS.flatMap(([k]) => [k+' 건수', k+' 분']), '합계 건수', '합계 분']];
+  const s0 = monday(new Date(y,0,4));
+  for(let w = 0; w < 53; w++){ const s = new Date(s0); s.setDate(s0.getDate()+7*w); if(isoWeek(s).y !== y) break; const e = new Date(s); e.setDate(s.getDate()+6); const X = list([ymd(s), ymd(e)]); wk.push([isoWeek(s).w+'주', ymd(s), ...CATS.flatMap(([k]) => { const Z = X.filter(v => v.cat === k); return [Z.length, tot(Z)]; }), X.length, tot(X)]); }
+  const nt = [['구분','기간','특이사항']];
+  for(const [k, v] of Object.entries(notes).sort()) if(v?.text && k.includes(String(y))) nt.push([{d:'일',w:'주',m:'월',y:'연'}[k[0]], k.slice(2), v.text]);
+  const add = (r, n) => { const ws = XLSX.utils.aoa_to_sheet(r); ws['!cols'] = r[0].map(h => ({wch: Math.max(8, String(h).length*2)})); XLSX.utils.book_append_sheet(wb, ws, n); };
+  add(rows, '정지기록'); add(wk, '주별'); add(mo, '월별'); add(nt, '특이사항');
+  try { await dl.save({filename:`도계정지일보_${y}.xlsx`, data: new Uint8Array(XLSX.write(wb, {bookType:'xlsx', type:'array'}))}); }
+  catch(err){ if(err?.code !== 'declined') $('status').textContent = '다운로드하지 못했습니다.'; } };
+
+renderAll();
+
+(async () => { try { const em = await window.claude?.use?.('embed'); if(em?.input?.()?.feed){ feed = em; document.body.classList.add('feed'); $('feedBox').hidden = false; em.fit?.(true); emitFeed(); } } catch(err){} })();
+
+(async () => {
+  const timer = setTimeout(() => { if(!db) $('status').textContent = '저장소 연결이 늦어지고 있습니다. 잠시 후 다시 열어 주세요.'; }, 10000);
+  try {
+    dl = HUB.dl; if(dl) $('dl').hidden = false;
+    db = await HUB.db('hub/stop');
+    if(!db){ clearTimeout(timer); $('status').textContent = '로그인하지 않았거나 저장소를 쓸 수 없는 화면이라 기록을 불러오지 못했습니다.'; return; }
+    db.collection('events').onSnapshot(s => { clearTimeout(timer); const n = {}; for(const d of s.docs){ const v = d.data(); if(v && v.date) n[d.id] = {...v, id: d.id}; } ev = n; $('status').textContent = `정지 기록 ${s.docs.length}건 · 다른 사람이 입력해도 바로 반영됩니다.`; renderAll(); }, () => { clearTimeout(timer); $('status').textContent = '기록을 불러오지 못했습니다.'; });
+    db.collection('notes').onSnapshot(s => { const n = {}; for(const d of s.docs){ const v = d.data(); if(v?.text) n[d.id] = v; } notes = n; renderNotes(); });
+  } catch(err){ clearTimeout(timer); $('status').textContent = '저장소에 연결하지 못했습니다.'; }
+})();
+}
+</script>
+</body>
+</html>

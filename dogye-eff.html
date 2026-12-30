@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>도계 설비 가동효율</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f3,#16191c);--panel:light-dark(#d5dbe0,#22272c);--card:light-dark(#fff,#1d2125);--ink:light-dark(#111,#f1f3f4);--sub:light-dark(#555c63,#a3abb2);--line:light-dark(#c3cad0,#343a40);--red:#e8251a;--l1:light-dark(#1f5aa6,#6ea3ea);--l2:light-dark(#d4700a,#f2a14a);--all:light-dark(#111,#f1f3f4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Inter Tight",Inter,"Noto Sans KR",sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 16px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--sub);font-size:13px}
+td.l,th.l{text-align:left}
+.c1{color:var(--l1)}.c2{color:var(--l2)}.c3{color:var(--all);font-weight:600}.bad{color:var(--red);font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.scroll .name{position:sticky;inset-inline-start:0;background:var(--card)}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:#111;color:#fff}
+header .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:64px}
+header h1{font-size:20px;margin:0;font-weight:600;flex:1}
+header select,header button{background:#22272c;color:#fff;border-color:#3a4148}
+#dl{background:var(--red);border-color:var(--red);font-weight:600}
+</style>
+<header><div class="wrap">
+  <h1>도계 설비 가동효율</h1>
+  <select id="year" aria-label="연도"></select>
+  <button id="dl" hidden>엑셀 다운로드</button>
+</div></header>
+
+<style>
+.hero{background:var(--panel);padding:24px 0 20px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:24px;align-items:stretch}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.readout{background:var(--card);border-radius:12px;padding:20px}
+.readout .wk{font-size:15px;color:var(--sub);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.readout .wk b{font-family:"Inter Tight";font-size:32px;color:var(--ink);line-height:1.05}
+.nav{display:flex;gap:6px;margin-inline-start:auto}.nav button{min-width:44px;padding:0}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.big div{border-top:4px solid var(--l1);padding-top:8px}.big div:nth-child(2){border-color:var(--l2)}.big div:nth-child(3){border-color:var(--all)}
+.big .num{font-size:clamp(30px,4.6vw,48px);font-weight:700;line-height:1.05}
+.big small{display:block;color:var(--sub);font-size:13px}
+.strip{background:var(--card);border-radius:12px;padding:16px 16px 8px;display:flex;flex-direction:column}
+.strip h2{font-size:16px;margin:0 0 4px;font-weight:600}
+.legend{font-size:13px;color:var(--sub);display:flex;gap:14px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:4px;vertical-align:-1px}
+#bars{flex:1;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;align-items:end;min-height:170px;margin-top:10px;position:relative}
+#bars .w{height:100%;display:flex;align-items:flex-end;gap:2px;border-radius:4px;padding:0 3px;cursor:pointer;background:none;border:0;min-height:0}
+#bars .w.sel{background:light-dark(#eef1f3,#2a3036);outline:1px solid var(--red)}
+#bars .w span{flex:1;border-radius:2px 2px 0 0;min-height:2px}
+#bars .ref{position:absolute;left:0;right:0;border-top:1.5px dashed var(--red);pointer-events:none}
+#bars .ref b{position:absolute;right:0;top:-17px;font-size:11px;color:var(--red);font-weight:600}
+#bars .w.empty{cursor:default}
+.ok{color:light-dark(#1d7a3a,#5fd38a);font-weight:700}
+.axis{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;text-align:center;font-size:12px;color:var(--sub);margin-top:4px}
+</style>
+<section class="hero"><div class="wrap">
+  <div class="readout">
+    <div class="wk"><b id="wkTitle">—</b><span id="wkRange"></span>
+      <span class="nav"><button id="prevW" aria-label="이전 주">‹</button><button id="nextW" aria-label="다음 주">›</button></span></div>
+    <div class="big">
+      <div><span class="c1">1라인 가동효율</span><span class="num" id="r1">—</span><small id="s1"></small></div>
+      <div><span class="c2">2라인 가동효율</span><span class="num" id="r2">—</span><small id="s2"></small></div>
+      <div><span class="c3">종합 가동효율</span><span class="num" id="r3">—</span><small id="s3"></small></div>
+    </div>
+  </div>
+  <div class="strip">
+    <h2 id="stripTitle">월별 가동효율</h2>
+    <div class="legend"><span><i style="background:var(--l1)"></i>1라인</span><span><i style="background:var(--l2)"></i>2라인</span><span><i style="background:var(--all)"></i>종합</span><span>점선 목표 96% · 막대를 누르면 그 달 첫 주를 봅니다</span></div>
+    <div id="bars"></div>
+    <div class="axis" id="axis"></div>
+  </div>
+</div></section>
+
+<style>
+.tabs{display:flex;gap:6px;margin:20px 0 12px;flex-wrap:wrap}
+.tabs button{font-weight:600}
+.tabs button[aria-selected=true]{background:#111;color:#fff;border-color:#111}
+.panel{background:var(--card);border-radius:12px;padding:16px;margin-bottom:20px}
+.panel h2{font-size:18px;margin:0 0 10px}
+.note{font-size:13px;color:var(--sub);margin:8px 0 0}
+tr.sum td{font-weight:700;background:light-dark(#f2f4f6,#23282d)}
+tr.click{cursor:pointer}tr.click:hover td{background:light-dark(#f6f7f8,#23282d)}
+tr.cur td{background:light-dark(#fff3f2,#3a2422)}
+td.memo{white-space:normal;text-align:left;width:340px;min-width:340px;max-width:340px;font-size:14px;vertical-align:middle}
+td.memo .mm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;height:2.9em;line-height:1.45}
+td.memo .auto{color:var(--sub);font-size:13px}td.memo .auto b{color:var(--ink);font-weight:600}
+#stopFeed{margin:8px 0 0}
+.tag{font-size:11px;color:var(--sub);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-inline-start:4px}
+</style>
+<main class="wrap">
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-week" aria-selected="true">주차별</button>
+    <button role="tab" id="t-month" aria-selected="false">월별 실적</button>
+    <button role="tab" id="t-input" aria-selected="false">일별 입력</button>
+  </div>
+  <p id="status" class="note">불러오는 중…</p>
+  <p id="sfNote" class="note">정지일보 연동을 불러오는 중…</p>
+  <p class="note"><a href="dogye-stop.html">도계정지일보 열기</a></p>
+
+  <section id="v-week">
+    <div class="panel"><h2 id="wdTitle">선택 주 일별 실적</h2><div class="scroll"><table id="wdTable"></table></div>
+      <p class="note">행을 누르면 그 날을 고칠 수 있습니다. 가동효율 = 실제 C/T ÷ 기준 C/T, 실제 C/T = 생산수량 ÷ (현수종료 − 시작 시각, 기본 6:30). 종합 = (1라인+2라인 실제 C/T) ÷ (1라인+2라인 기준 C/T)</p></div>
+    <div class="panel"><h2>주차별 실적 (최근 주가 위)</h2><div class="scroll"><table id="wkTable"></table></div></div>
+  </section>
+
+  <section id="v-month" hidden>
+    <div class="panel"><h2>월별 실적</h2><div class="scroll"><table id="moTable"></table></div>
+      <p class="note">일별 기록이 15일 이상인 달은 일별 입력값으로 계산합니다. 일별 기록이 모자란 달(「일부」)은 엑셀에 보고된 월 값이 있으면 그 값을 쓰고 「기존」으로 표시합니다.</p></div>
+  </section>
+
+<style>
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0;display:grid;gap:10px}
+legend{font-weight:700;padding:0 6px}
+label{display:grid;gap:4px;font-size:14px;color:var(--sub)}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:44px;width:100%}
+.calc{font-size:14px;color:var(--ink);background:var(--bg);border-radius:8px;padding:8px 10px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;grid-column:1/-1}
+.acts .pri{background:#111;color:#fff;border-color:#111;font-weight:600}
+.acts .del{color:var(--red);border-color:var(--red);margin-inline-start:auto}
+</style>
+  <section id="v-input" hidden>
+    <div class="panel"><h2 id="fTitle">일별 실적 입력</h2>
+      <form id="f">
+        <fieldset><legend>날짜</legend>
+          <label>도계일<input type="date" id="fDate" required></label>
+          <label>도계 생산성<input type="number" step="0.1" id="fProd" inputmode="decimal"></label>
+          <label>특이사항<textarea id="fNote" rows="3"></textarea></label>
+          <p class="note" id="fStops"></p>
+        </fieldset>
+        <fieldset><legend class="c1">1라인</legend>
+          <label>생산수량(수)<input type="number" id="q1" inputmode="numeric"></label>
+          <label>시작 시각<input type="time" id="t1" value="06:30"></label>
+          <label>현수종료 시각<input type="time" id="e1"></label>
+          <label>기준 C/T(수/시간)<input type="number" id="d1" value="10500" inputmode="numeric"></label>
+          <div class="calc" id="k1">—</div>
+        </fieldset>
+        <fieldset><legend class="c2">2라인</legend>
+          <label>생산수량(수)<input type="number" id="q2" inputmode="numeric"></label>
+          <label>시작 시각<input type="time" id="t2" value="06:30"></label>
+          <label>현수종료 시각<input type="time" id="e2"></label>
+          <label>기준 C/T(수/시간)<input type="number" id="d2" value="13500" inputmode="numeric"></label>
+          <div class="calc" id="k2">—</div>
+        </fieldset>
+        <div class="acts"><button class="pri" type="submit">저장</button><button type="button" id="fNew">새로 입력</button><button type="button" class="del" id="fDel" hidden>이 날 삭제</button></div>
+      </form>
+      <p class="note" id="fMsg"></p>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
+<script>
+window.HUB = (() => {
+  firebase.initializeApp({apiKey:"AIzaSyC7Nqh-xfwtsn72e9XWiahV0-6FH4jjBLs",authDomain:"hgcm-product.firebaseapp.com",databaseURL:"https://hgcm-product-default-rtdb.firebaseio.com",projectId:"hgcm-product",storageBucket:"hgcm-product.firebasestorage.app",messagingSenderId:"41646676068",appId:"1:41646676068:web:b69ffeed8c8268c4ca6771"});
+  const ready = firebase.auth().signInAnonymously().then(() => firebase.database());
+  const clean = v => JSON.parse(JSON.stringify(v));
+  const mk = (f, root) => ({
+    collection: c => ({ onSnapshot(cb, err){ f.ref(root + '/' + c).on('value', s => { const v = s.val() || {}; cb({docs: Object.keys(v).map(k => ({id: k, data: () => v[k]}))}); }, err); } }),
+    doc: p => { const r = f.ref(root + '/' + p); return { set: v => r.set(clean(v)), delete: () => r.remove(), onSnapshot(cb, err){ r.on('value', s => cb({exists: s.exists(), data: () => s.val()}), err); } }; }
+  });
+  return {
+    db: root => ready.then(f => mk(f, root)),
+    raw: () => ready,
+    dl: { save: async ({filename, data}) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data])); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } }
+  };
+})();
+</script>
+
+<script>
+{
+const START = 6.5;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let days = {}, legacy = {}, db = null, dl = null, stops = {};
+const stopTxt = (date, k) => (stops[date]?.[k] || []).join(', ');
+const stopFull = date => { const a = stopTxt(date,'l1'), b = stopTxt(date,'l2'); return [a && '1라인 '+a, b && '2라인 '+b].filter(Boolean).join(' / '); };
+const memoCell = d => { const a = stopTxt(d.date,'l1'), b = stopTxt(d.date,'l2'), full = [d.note, stopFull(d.date)].filter(Boolean).join('\n');
+  return `<td class="memo"><div class="mm" title="${esc(full)}">${esc(d.note)}${d.note&&(a||b)?' ':''}${a?`<span class="auto"><b>1라인</b> ${esc(a)}</span> `:''}${b?`<span class="auto"><b>2라인</b> ${esc(b)}</span>`:''}</div></td>`; };
+window.__setStops = v => { stops = (v && typeof v === 'object') ? v : {}; $('sfNote').textContent = `정지일보 연동: ${Object.keys(stops).length}일치 라인별 정지 내용을 비고에 자동 표시합니다.`; renderAll(); };
+const today = new Date();
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parseD = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+function isoWeek(d){ const t = new Date(d.getFullYear(), d.getMonth(), d.getDate()); const day = (t.getDay()+6)%7; t.setDate(t.getDate()-day+3); const wy = t.getFullYear(); const f = new Date(wy,0,4); return {y:wy, w:1+Math.round(((t-f)/864e5 - 3 + ((f.getDay()+6)%7))/7)}; }
+function weekStart(y, w){ const f = new Date(y,0,4); const mon = new Date(f); mon.setDate(f.getDate()-((f.getDay()+6)%7)+(w-1)*7); return mon; }
+const md = d => `${d.getMonth()+1}/${d.getDate()}`;
+const hrs = t => { if(!t) return null; const [h,m] = t.split(':').map(Number); return h + m/60; };
+const hm = h => `${String(Math.floor(h)).padStart(2,'0')}:${String(Math.round((h%1)*60)).padStart(2,'0')}`;
+const pct = r => r == null || !isFinite(r) ? '—' : (r*100).toFixed(1)+'%';
+const n0 = v => v == null || v === '' ? '' : Number(v).toLocaleString('ko-KR');
+function lineCalc(L){ if(!L || !L.qty || !L.end) return null; const st = typeof L.start === 'number' ? L.start : START; const h = hrs(L.end) - st; if(!(h > 0)) return null; const act = L.qty / h; const std = Number(L.std) || null; return {qty:+L.qty, hours:h, start:st, act, std, ratio: std ? act/std : null}; }
+function agg(list, key){ let q=0, a=0, s=0, n=0; for(const d of list){ const c = lineCalc(d[key]); if(!c || !c.std) continue; q+=c.qty; a+=c.act; s+=c.std; n++; } return n ? {qty:q, act:a, std:s, ratio:a/s, n} : null; }
+function aggAll(list){ let q=0, a=0, s=0, n=0; for(const d of list){ for(const k of ['l1','l2']){ const c = lineCalc(d[k]); if(!c || !c.std) continue; q+=c.qty; a+=c.act; s+=c.std; } if(lineCalc(d.l1) || lineCalc(d.l2)) n++; } return s ? {qty:q, act:a, std:s, ratio:a/s, n} : null; }
+function dayAll(d){ return aggAll([d]); }
+function avgProd(list){ const v = list.map(d => +d.prod).filter(x => x > 0); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; }
+const TARGET = 0.96;
+const clsR = r => r == null ? '' : r >= TARGET ? 'ok' : r < 0.9 ? 'bad' : '';
+const gap = r => r == null ? '' : ` · 목표 대비 ${(r-TARGET)*100>=0?'+':''}${((r-TARGET)*100).toFixed(1)}%p`;
+
+let year = isoWeek(today).y, selW = isoWeek(today).w;
+function weeksIn(y){ return isoWeek(new Date(y,11,28)).w; }
+function daysOfWeek(y, w){ return Object.values(days).filter(d => { const k = isoWeek(parseD(d.date)); return k.y === y && k.w === w; }).sort((a,b) => a.date < b.date ? -1 : 1); }
+function daysOfMonth(y, m){ return Object.values(days).filter(d => d.date.startsWith(`${y}-${String(m).padStart(2,'0')}`)).sort((a,b) => a.date < b.date ? -1 : 1); }
+
+function fillYears(){ const ys = new Set([year, today.getFullYear()]); for(const d of Object.values(days)) ys.add(isoWeek(parseD(d.date)).y); const cur = $('year').value; $('year').innerHTML = [...ys].sort().map(y => `<option value="${y}">${y}년</option>`).join(''); $('year').value = cur && ys.has(+cur) ? cur : year; }
+
+function renderHero(){
+  $('stripTitle').textContent = `${year}년 월별 가동효율`;
+  const lo = 0.80, hi = 1.00, h = r => r == null ? 0 : Math.max(2, Math.min(100, (r-lo)/(hi-lo)*100));
+  const selM = weekStart(year, selW); selM.setDate(selM.getDate()+3); const sm = selM.getFullYear()===year ? selM.getMonth()+1 : 0;
+  let html = `<div class="ref" style="bottom:${(TARGET-lo)/(hi-lo)*100}%"><b>목표 96%</b></div>`, ax = '';
+  for(const r of monthRows()){ const none = r.r1==null && r.r2==null;
+    html += `<button class="w${r.m===sm?' sel':''}${none?' empty':''}" data-m="${r.m}" title="${r.m}월 · 1라인 ${pct(r.r1)} · 2라인 ${pct(r.r2)} · 종합 ${pct(r.r3)}" aria-label="${r.m}월 1라인 ${pct(r.r1)} 2라인 ${pct(r.r2)} 종합 ${pct(r.r3)}"><span style="height:${h(r.r1)}%;background:var(--l1)"></span><span style="height:${h(r.r2)}%;background:var(--l2)"></span><span style="height:${h(r.r3)}%;background:var(--all)"></span></button>`;
+    ax += `<span>${r.m}월</span>`; }
+  $('bars').innerHTML = html; $('axis').innerHTML = ax;
+  const L = daysOfWeek(year, selW), a = agg(L,'l1'), b = agg(L,'l2'), s = weekStart(year, selW), e = new Date(s); e.setDate(s.getDate()+6);
+  $('wkTitle').textContent = `${selW}주차`; $('wkRange').textContent = `${year} · ${md(s)}~${md(e)} · ${L.length}일`;
+  $('r1').textContent = pct(a&&a.ratio); $('r2').textContent = pct(b&&b.ratio); $('r1').className = 'num ' + clsR(a&&a.ratio); $('r2').className = 'num ' + clsR(b&&b.ratio);
+  $('s1').textContent = a ? `${n0(a.qty)}수 · 시간당 ${n0(Math.round(a.act/a.n))}수${gap(a.ratio)}` : '입력 없음';
+  $('s2').textContent = b ? `${n0(b.qty)}수 · 시간당 ${n0(Math.round(b.act/b.n))}수${gap(b.ratio)}` : '입력 없음';
+  const c = aggAll(L); $('r3').textContent = pct(c&&c.ratio); $('s3').textContent = c ? `${n0(c.qty)}수 · 시간당 ${n0(Math.round(c.act/c.n))}수${gap(c.ratio)}` : '입력 없음'; $('r3').className = 'num ' + clsR(c&&c.ratio);
+}
+
+const lineCells = c => c ? `<td>${n0(c.qty)}</td><td>${n0(Math.round(c.act))}</td><td class="${clsR(c.ratio)}">${pct(c.ratio)}</td>` : '<td></td><td></td><td></td>';
+function renderWeek(){
+  const L = daysOfWeek(year, selW);
+  $('wdTitle').textContent = `${selW}주차 일별 실적`;
+  let h = `<thead><tr><th class="l name">날짜</th><th class="c1">1라인 수량</th><th class="c1">종료</th><th class="c1">실제 C/T</th><th class="c1">효율</th><th class="c2">2라인 수량</th><th class="c2">종료</th><th class="c2">실제 C/T</th><th class="c2">효율</th><th class="c3">종합 효율</th><th>생산성</th><th class="l">특이사항</th></tr></thead><tbody>`;
+  const wd = '일월화수목금토';
+  for(const d of L){ const a = lineCalc(d.l1), b = lineCalc(d.l2), dt = parseD(d.date);
+    h += `<tr class="click" data-d="${esc(d.date)}"><td class="l name">${md(dt)}(${wd[dt.getDay()]})</td><td>${n0(d.l1?.qty)}</td><td>${a && a.start !== START ? hm(a.start)+'~' : ''}${esc(d.l1?.end||'')}</td><td>${a?n0(Math.round(a.act)):''}</td><td class="${clsR(a&&a.ratio)}">${pct(a&&a.ratio)}</td><td>${n0(d.l2?.qty)}</td><td>${b && b.start !== START ? hm(b.start)+'~' : ''}${esc(d.l2?.end||'')}</td><td>${b?n0(Math.round(b.act)):''}</td><td class="${clsR(b&&b.ratio)}">${pct(b&&b.ratio)}</td><td class="c3 ${clsR(dayAll(d)?.ratio)}">${pct(dayAll(d)?.ratio)}</td><td>${d.prod?(+d.prod).toFixed(1):''}</td>${memoCell(d)}</tr>`; }
+  if(!L.length) h += `<tr><td class="l" colspan="12">이 주에는 입력된 날이 없습니다.</td></tr>`;
+  else { const a = agg(L,'l1'), b = agg(L,'l2'), p = avgProd(L);
+    h += `<tr class="sum"><td class="l name">주 합계</td><td>${n0(a?.qty)}</td><td></td><td>${a?n0(Math.round(a.act/a.n)):''}</td><td>${pct(a&&a.ratio)}</td><td>${n0(b?.qty)}</td><td></td><td>${b?n0(Math.round(b.act/b.n)):''}</td><td>${pct(b&&b.ratio)}</td><td>${pct(aggAll(L)?.ratio)}</td><td>${p?p.toFixed(1):''}</td><td></td></tr>`; }
+  $('wdTable').innerHTML = h + '</tbody>';
+
+  const N = weeksIn(year);
+  let t = `<thead><tr><th class="l name">주차</th><th class="l">기간</th><th>일수</th><th class="c1">1라인 수량</th><th class="c1">시간당</th><th class="c1">효율</th><th class="c2">2라인 수량</th><th class="c2">시간당</th><th class="c2">효율</th><th class="c3">종합 효율</th><th>생산성</th></tr></thead><tbody>`;
+  const nowK = isoWeek(today), top = year === nowK.y ? nowK.w : year > nowK.y ? 0 : N;
+  for(let w=top; w>=1; w--){ const L2 = daysOfWeek(year, w), s = weekStart(year, w), e = new Date(s); e.setDate(s.getDate()+6); const a = agg(L2,'l1'), b = agg(L2,'l2'), p = avgProd(L2);
+    t += `<tr class="click${w===selW?' cur':''}" data-w="${w}"><td class="l name">${w}주</td><td class="l">${md(s)}~${md(e)}</td><td>${L2.length||''}</td>${a?`<td>${n0(a.qty)}</td><td>${n0(Math.round(a.act/a.n))}</td><td class="${clsR(a.ratio)}">${pct(a.ratio)}</td>`:'<td></td><td></td><td></td>'}${b?`<td>${n0(b.qty)}</td><td>${n0(Math.round(b.act/b.n))}</td><td class="${clsR(b.ratio)}">${pct(b.ratio)}</td>`:'<td></td><td></td><td></td>'}<td class="c3 ${clsR(aggAll(L2)?.ratio)}">${pct(aggAll(L2)?.ratio)}</td><td>${p?p.toFixed(1):''}</td></tr>`; }
+  $('wkTable').innerHTML = t + '</tbody>';
+}
+
+function monthRows(){
+  const L = legacy[year] || {}, out = [];
+  for(let m=1; m<=12; m++){ const D = daysOfMonth(year, m), a = agg(D,'l1'), b = agg(D,'l2');
+    const few = D.length < 15, g1 = L.l1?.[m] ?? null, g2 = L.l2?.[m] ?? null;
+    const use1 = g1 != null && (!a || few), use2 = g2 != null && (!b || few);
+    const r1 = use1 ? g1 : (a ? a.ratio : null), r2 = use2 ? g2 : (b ? b.ratio : null);
+    const c = aggAll(D); out.push({m, n:D.length, a, b, r1, r2, r3: c ? c.ratio : null, old1: use1, old2: use2, part: few && D.length > 0, p: avgProd(D)}); }
+  return out;
+}
+function renderMonth(){
+  const R = monthRows();
+  let t = `<thead><tr><th class="l name">월</th><th>일수</th><th class="c1">1라인 수량</th><th class="c1">1라인 효율</th><th class="c2">2라인 수량</th><th class="c2">2라인 효율</th><th class="c3">종합 효율</th><th>생산성</th></tr></thead><tbody>`;
+  for(const r of R) t += `<tr><td class="l name">${r.m}월</td><td>${r.n||''}${r.part?'<span class="tag">일부</span>':''}</td><td>${n0(r.a?.qty)}</td><td class="${clsR(r.r1)}">${pct(r.r1)}${r.old1?'<span class="tag">기존</span>':''}</td><td>${n0(r.b?.qty)}</td><td class="${clsR(r.r2)}">${pct(r.r2)}${r.old2?'<span class="tag">기존</span>':''}</td><td class="c3 ${clsR(r.r3)}">${pct(r.r3)}</td><td>${r.p?r.p.toFixed(1):''}</td></tr>`;
+  const v1 = R.map(r=>r.r1).filter(x=>x!=null), v2 = R.map(r=>r.r2).filter(x=>x!=null), v3 = R.map(r=>r.r3).filter(x=>x!=null), av = v => v.length ? v.reduce((a,b)=>a+b,0)/v.length : null;
+  t += `<tr class="sum"><td class="l name">연 평균</td><td></td><td></td><td>${pct(av(v1))}</td><td></td><td>${pct(av(v2))}</td><td>${pct(av(v3))}</td><td></td></tr>`;
+  $('moTable').innerHTML = t + '</tbody>';
+}
+
+function renderAll(){ fillYears(); renderHero(); renderWeek(); renderMonth(); }
+
+// tabs
+const tabs = ['week','month','input'];
+function show(v){ for(const x of tabs){ $('t-'+x).setAttribute('aria-selected', x===v); $('v-'+x).hidden = x!==v; } }
+for(const x of tabs) $('t-'+x).onclick = () => show(x);
+$('bars').onclick = e => { const b = e.target.closest('[data-m]'); if(!b || b.classList.contains('empty')) return; const m = +b.dataset.m; const D = daysOfMonth(year, m); const d = D.length ? parseD(D[0].date) : new Date(year, m-1, 1); selW = isoWeek(d).w; renderHero(); renderWeek(); show('week'); };
+$('wkTable').onclick = e => { const r = e.target.closest('[data-w]'); if(!r) return; selW = +r.dataset.w; renderHero(); renderWeek(); scrollTo({top:0,behavior:'smooth'}); };
+$('wdTable').onclick = e => { const r = e.target.closest('[data-d]'); if(r) edit(r.dataset.d); };
+$('prevW').onclick = () => { if(selW > 1) selW--; else { year--; selW = weeksIn(year); } renderAll(); };
+$('nextW').onclick = () => { if(selW < weeksIn(year)) selW++; else { year++; selW = 1; } renderAll(); };
+$('year').onchange = () => { year = +$('year').value; selW = Math.min(selW, weeksIn(year)); renderAll(); };
+
+// form
+const F = ['fDate','fProd','fNote','q1','e1','d1','q2','e2','d2'];
+function preview(){ for(const i of [1,2]){ const c = lineCalc({qty:+$('q'+i).value, end:$('e'+i).value, std:+$('d'+i).value, start:hrs($('t'+i).value||'06:30')}); $('k'+i).textContent = c ? `가동 ${c.hours.toFixed(2)}시간 · 시간당 ${n0(Math.round(c.act))}수 · 효율 ${pct(c.ratio)}` : '수량과 종료 시각을 넣으면 계산됩니다'; } }
+$('f').addEventListener('input', preview);
+function edit(date){ const d = days[date]; show('input'); $('fDate').value = date; $('fProd').value = d?.prod ?? ''; $('fNote').value = d?.note ?? ''; $('fStops').textContent = stopFull(date) ? '정지일보: ' + stopFull(date) : '';
+  for(const i of [1,2]){ const L = d?.['l'+i]; $('q'+i).value = L?.qty ?? ''; $('e'+i).value = L?.end ?? ''; $('t'+i).value = hm(typeof L?.start === 'number' ? L.start : START); $('d'+i).value = L?.std ?? (i===1?10500:13500); }
+  $('fDel').hidden = !d; $('fTitle').textContent = d ? `${date} 수정` : '일별 실적 입력'; preview(); }
+$('fNew').onclick = () => { const used = Object.keys(days).sort(); const last = used.length ? parseD(used[used.length-1]) : today; const n = new Date(last); n.setDate(n.getDate()+1); if(n.getDay()===0) n.setDate(n.getDate()+1); edit(ymd(n)); $('fMsg').textContent=''; };
+$('fDate').onchange = () => { const v = $('fDate').value; if(days[v]) edit(v); else { $('fDel').hidden = true; $('fTitle').textContent = '일별 실적 입력'; } };
+$('f').onsubmit = async e => { e.preventDefault(); const date = $('fDate').value; if(!date) return;
+  if(!db){ $('fMsg').textContent = '저장소에 연결되지 않아 저장할 수 없습니다.'; return; }
+  const ln = i => ({qty: +$('q'+i).value || null, end: $('e'+i).value || null, std: +$('d'+i).value || null, start: hrs($('t'+i).value || '06:30')});
+  const rec = {date, l1: ln(1), l2: ln(2), prod: +$('fProd').value || null, note: $('fNote').value.trim()};
+  try { await db.doc('days/'+date).set(rec); days[date] = rec; const k = isoWeek(parseD(date)); year = k.y; selW = k.w; renderAll(); $('fDel').hidden = false; $('fMsg').textContent = `${date} 저장했습니다.`; }
+  catch(err){ $('fMsg').textContent = '저장하지 못했습니다: ' + (err?.message || err); } };
+$('fDel').onclick = async () => { const date = $('fDate').value; if(!db || !days[date]) return;
+  if($('fDel').dataset.arm !== date){ $('fDel').dataset.arm = date; $('fDel').textContent = '한 번 더 누르면 삭제'; return; }
+  $('fDel').dataset.arm = ''; $('fDel').textContent = '이 날 삭제';
+  try { await db.doc('days/'+date).delete(); delete days[date]; renderAll(); $('fNew').click(); $('fMsg').textContent = `${date} 삭제했습니다.`; } catch(err){ $('fMsg').textContent = '삭제하지 못했습니다.'; } };
+
+// excel
+$('dl').onclick = async () => {
+  if(!window.XLSX || !dl) return;
+  const wd = '일월화수목금토', wb = XLSX.utils.book_new(), r4 = x => x == null ? null : Math.round(x*10000)/10000, r0 = x => x == null ? null : Math.round(x);
+  const D = Object.values(days).filter(d => isoWeek(parseD(d.date)).y === year || d.date.startsWith(year+'-')).sort((a,b)=>a.date<b.date?-1:1);
+  const daily = [['날짜','요일','주차','1라인 생산수량','1라인 시작','1라인 현수종료','1라인 기준C/T','1라인 실제C/T','1라인 효율','2라인 생산수량','2라인 시작','2라인 현수종료','2라인 기준C/T','2라인 실제C/T','2라인 효율','종합 효율','도계 생산성','특이사항','정지일보 1라인','정지일보 2라인']];
+  for(const d of D){ const a = lineCalc(d.l1), b = lineCalc(d.l2), dt = parseD(d.date);
+    daily.push([d.date, wd[dt.getDay()], isoWeek(dt).w+'주', d.l1?.qty??null, a?hm(a.start):null, d.l1?.end??null, d.l1?.std??null, r0(a?.act), r4(a?.ratio), d.l2?.qty??null, b?hm(b.start):null, d.l2?.end??null, d.l2?.std??null, r0(b?.act), r4(b?.ratio), r4(dayAll(d)?.ratio), d.prod??null, d.note||'', stopTxt(d.date,'l1'), stopTxt(d.date,'l2')]); }
+  const wk = [['주차','시작','끝','일수','1라인 생산수량','1라인 시간당','1라인 효율','2라인 생산수량','2라인 시간당','2라인 효율','종합 생산수량','종합 효율','도계 생산성']];
+  for(let w=1; w<=weeksIn(year); w++){ const L = daysOfWeek(year,w), s = weekStart(year,w), e = new Date(s), a = agg(L,'l1'), b = agg(L,'l2'), p = avgProd(L); e.setDate(s.getDate()+6);
+    wk.push([w+'주', ymd(s), ymd(e), L.length, a?.qty??null, a?r0(a.act/a.n):null, r4(a?.ratio), b?.qty??null, b?r0(b.act/b.n):null, r4(b?.ratio), aggAll(L)?.qty??null, r4(aggAll(L)?.ratio), p?Math.round(p*10)/10:null]); }
+  const mo = [['월','일수','1라인 생산수량','1라인 효율','2라인 생산수량','2라인 효율','종합 효율','도계 생산성','비고']];
+  for(const r of monthRows()) mo.push([r.m+'월', r.n, r.a?.qty??null, r4(r.r1), r.b?.qty??null, r4(r.r2), r4(r.r3), r.p?Math.round(r.p*10)/10:null, (r.old1||r.old2)?'기존 월 기록':'']);
+  const add = (rows, name, pctCols) => { const ws = XLSX.utils.aoa_to_sheet(rows); const rg = XLSX.utils.decode_range(ws['!ref']);
+    for(let R=1; R<=rg.e.r; R++) for(const C of pctCols){ const c = ws[XLSX.utils.encode_cell({r:R,c:C})]; if(c && typeof c.v === 'number') c.z = '0.0%'; }
+    ws['!cols'] = rows[0].map(h => ({wch: Math.max(8, String(h).length*2)})); XLSX.utils.book_append_sheet(wb, ws, name); };
+  add(daily, '일별', [8,14,15]); add(wk, '주차별', [6,9,11]); add(mo, '월별', [3,5,6]);
+  const out = XLSX.write(wb, {bookType:'xlsx', type:'array'});
+  try { await dl.save({filename:`설비가동효율_${year}.xlsx`, data: new Uint8Array(out)}); }
+  catch(err){ if(err?.code !== 'declined') $('status').textContent = '다운로드하지 못했습니다.'; }
+};
+
+renderAll(); $('fNew').click(); $('fMsg').textContent = ''; show('week');
+
+(async () => {
+  const timer = setTimeout(() => { if(!db) $('status').textContent = '저장소 연결이 늦어지고 있습니다. 잠시 후 다시 열어 주세요.'; }, 10000);
+  try {
+    dl = HUB.dl; if(dl) $('dl').hidden = false;
+    db = await HUB.db('hub/eff');
+    if(!db){ clearTimeout(timer); $('status').textContent = '로그인하지 않았거나 저장소를 쓸 수 없는 화면이라 기록을 불러오지 못했습니다.'; return; }
+    db.collection('days').onSnapshot(s => { clearTimeout(timer); const n = {}; for(const d of s.docs){ const v = d.data(); if(v && v.date) n[v.date] = v; } days = n; if(!window.__jumped && s.docs.length){ window.__jumped = 1; if(!daysOfWeek(year, selW).length){ const last = Object.keys(n).sort().pop(); const k = isoWeek(parseD(last)); year = k.y; selW = k.w; } } $('status').textContent = `일별 기록 ${s.docs.length}일 · 다른 사람이 입력해도 바로 반영됩니다.`; renderAll(); }, err => { clearTimeout(timer); $('status').textContent = '기록을 불러오지 못했습니다.'; });
+    db.collection('legacy').onSnapshot(s => { const n = {}; for(const d of s.docs){ const v = d.data(); if(v && v.year) n[v.year] = v; } legacy = n; renderMonth(); });
+  } catch(err){ clearTimeout(timer); $('status').textContent = '저장소에 연결하지 못했습니다.'; }
+})();
+}
+</script>
+<script>
+HUB.raw().then(f => f.ref('hub/stop/events').on('value', snap => { const ev = snap.val() || {}, days = {};
+  for(const e of Object.values(ev)){ const t = `${e.equip ? e.equip + ' ' : ''}${e.sym || e.cat} ${+e.min || 0}분`; for(const k of ['1','2']) if(String(e.line || '').split(',').includes(k)){ const d = days[e.date] ||= {l1: [], l2: []}; d['l' + k].push([e.start || '', t]); } }
+  for(const d of Object.values(days)) for(const k of ['l1','l2']) d[k] = d[k].sort().map(x => x[1]);
+  window.__setStops?.(days); }, () => { document.getElementById('sfNote').textContent = '정지일보를 불러오지 못해 비고에 정지 내용이 표시되지 않습니다.'; }));
+</script>
+</body>
+</html>

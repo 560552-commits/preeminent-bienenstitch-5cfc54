@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>생산1팀 주 52시간 관리</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f3,#16191c);--panel:light-dark(#d5dbe0,#22272c);--card:light-dark(#fff,#1d2125);--ink:light-dark(#111,#f1f3f4);--sub:light-dark(#555c63,#a3abb2);--line:light-dark(#c3cad0,#343a40);--red:#e8251a;--amb:light-dark(#b45f06,#f2a14a);--redbg:light-dark(#fde7e5,#4a2320);--ambbg:light-dark(#fdf1df,#3d3020)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Inter Tight",Inter,"Noto Sans KR",sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+button,input,select{font:inherit;font-size:15px;color:inherit}
+button{cursor:pointer;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 14px}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--sub);font-size:12px;background:var(--card);position:sticky;top:0;z-index:1}
+td.l,th.l{text-align:left}
+.note{font-size:13px;color:var(--sub);margin:8px 0 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:#111;color:#fff}
+header .wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:60px;padding-block:8px}
+header h1{font-size:19px;margin:0;font-weight:600;flex:1}
+header button,header label.up{background:#22272c;color:#fff;border:1px solid #3a4148;border-radius:8px;min-height:40px;padding:0 14px;display:inline-flex;align-items:center;cursor:pointer}
+header label.up input{display:none}
+#dl{background:var(--red);border-color:var(--red);font-weight:600}
+</style>
+<header><div class="wrap">
+  <h1>생산1팀 주 52시간 관리</h1>
+  <label class="up">엑셀 올리기<input type="file" id="up" accept=".xlsx,.xls"></label>
+  <button id="dl" hidden>엑셀 다운로드</button>
+</div></header>
+
+<style>
+.hero{background:var(--panel);padding:18px 0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--card);border-radius:12px;padding:14px 16px}
+.kpi small{display:block;color:var(--sub);font-size:12px}
+.kpi .num{font-size:clamp(22px,2.4vw,28px);font-weight:700;white-space:nowrap;line-height:1.2}
+.kpi .num u{text-decoration:none;font-size:.55em;color:var(--sub);font-weight:600;margin-left:2px}
+.kpi p{margin:2px 0 0;font-size:12px;color:var(--sub)}
+.kpi.warn .num{color:var(--red)}
+</style>
+<section class="hero"><div class="wrap">
+  <div class="kpis">
+    <div class="kpi"><small>관리 인원</small><span class="num" id="kN">—</span><p id="kNp"></p></div>
+    <div class="kpi warn"><small id="kWl">최근 주 52시간 초과</small><span class="num" id="kW">—</span><p id="kWp"></p></div>
+    <div class="kpi"><small>팀 평균 주 근무</small><span class="num" id="kA">—</span><p id="kAp"></p></div>
+    <div class="kpi warn"><small>평균 52시간 초과 인원</small><span class="num" id="kO">—</span><p id="kOp"></p></div>
+  </div>
+</div></section>
+
+<style>
+main{padding:16px 0 30px}
+.panel{background:var(--card);border-radius:12px;padding:14px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.tools input{flex:1 1 180px}
+#all[aria-pressed=true]{background:#111;color:#fff;border-color:#111}
+td.nm{font-weight:600;text-align:left;position:sticky;left:0;background:var(--card)}
+th.nm{position:sticky;left:0;z-index:2}
+td.t{color:var(--sub);text-align:left;font-size:13px}
+td.h52{background:var(--redbg);color:var(--red);font-weight:700}
+td.h48{background:var(--ambbg);color:var(--amb);font-weight:600}
+td.na{color:var(--sub)}
+td.avg{font-weight:700}
+td.k,th.k{border-left:2px solid var(--line)}
+.bad{color:var(--red);font-weight:700}.good{color:light-dark(#1d7a3a,#5fd38a)}
+tr.p{cursor:pointer}tr.p:hover td{background:light-dark(#f6f7f8,#23282d)}
+tr.p:hover td.nm{background:light-dark(#f6f7f8,#23282d)}
+tr.det td{background:var(--bg);text-align:left;white-space:normal}
+.bars{display:grid;gap:3px;align-items:end;height:110px;margin:6px 0 2px;position:relative}
+.bars span{background:var(--sub);border-radius:2px 2px 0 0;position:relative}
+.bars span.o{background:var(--red)}.bars span.m{background:var(--amb)}
+.bars i{position:absolute;left:0;right:0;border-top:1px dashed var(--red)}
+.bl{display:grid;gap:3px;font-size:10px;color:var(--sub);text-align:center}
+.lg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--sub)}
+.lg b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+</style>
+<main class="wrap">
+  <p id="status" class="note" style="margin:0 0 10px">불러오는 중…</p>
+  <div class="panel">
+    <div class="tools">
+      <input id="q" type="search" placeholder="이름 검색" aria-label="이름 검색">
+      <select id="team" aria-label="동아리"><option value="">전체 동아리</option></select>
+      <button id="all" aria-pressed="false">전체 주 보기</button>
+      <span class="lg"><span><b style="background:var(--redbg);outline:1px solid var(--red)"></b>52시간 이상</span><span><b style="background:var(--ambbg);outline:1px solid var(--amb)"></b>48~52시간</span></span>
+    </div>
+    <div class="scroll"><table id="tb"></table></div>
+    <p class="note" id="foot"></p>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
+<script>
+window.HUB = (() => {
+  firebase.initializeApp({apiKey:"AIzaSyC7Nqh-xfwtsn72e9XWiahV0-6FH4jjBLs",authDomain:"hgcm-product.firebaseapp.com",databaseURL:"https://hgcm-product-default-rtdb.firebaseio.com",projectId:"hgcm-product",storageBucket:"hgcm-product.firebasestorage.app",messagingSenderId:"41646676068",appId:"1:41646676068:web:b69ffeed8c8268c4ca6771"});
+  const ready = firebase.auth().signInAnonymously().then(() => firebase.database());
+  const clean = v => JSON.parse(JSON.stringify(v));
+  const mk = (f, root) => ({
+    collection: c => ({ onSnapshot(cb, err){ f.ref(root + '/' + c).on('value', s => { const v = s.val() || {}; cb({docs: Object.keys(v).map(k => ({id: k, data: () => v[k]}))}); }, err); } }),
+    doc: p => { const r = f.ref(root + '/' + p); return { set: v => r.set(clean(v)), delete: () => r.remove(), onSnapshot(cb, err){ r.on('value', s => cb({exists: s.exists(), data: () => s.val()}), err); } }; }
+  });
+  return {
+    db: root => ready.then(f => mk(f, root)),
+    raw: () => ready,
+    dl: { save: async ({filename, data}) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data])); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } }
+  };
+})();
+</script>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f1 = v => v == null ? '—' : (Math.round(v*10)/10).toFixed(1);
+const f0 = v => v == null ? '—' : Math.round(v).toLocaleString('ko-KR');
+let R = null, db = null, dl = null, showAll = false, open = new Set();
+
+function calc(){
+  if(!R) return [];
+  const W = R.weeks, lim = R.limit || 52;
+  const last = Math.max(-1, ...R.people.flatMap(p => p.h.map((v,i) => v != null ? i : -1)));
+  return {W, lim, last, rows: R.people.map(p => { const v = p.h.slice(0, last+1).filter(x => x != null), n = v.length, sum = v.reduce((a,b) => a+b, 0);
+    const base = lim * n, cap = lim * W.length, remain = cap - sum, leftW = W.length - (last+1);
+    return {...p, n, sum, avg: n ? sum/n : null, base, over: sum - base, remain, leftAvg: leftW > 0 ? remain/leftW : null, lastH: p.h[last], prevH: p.h[last-1]}; }).sort((a,b) => (b.avg??-1) - (a.avg??-1))};
+}
+const cls = v => v == null ? 'na' : v >= 52 ? 'h52' : v >= 48 ? 'h48' : '';
+
+function render(){
+  const C = calc(); if(!C.rows) return;
+  const {W, lim, last, rows} = C;
+  const q = $('q').value.trim(), tm = $('team').value;
+  const L = rows.filter(p => (!q || p.name.includes(q)) && (!tm || p.team === tm));
+  const act = rows.filter(p => p.lastH != null && p.lastH > 0);
+  $('kN').innerHTML = `${rows.length}<u>명</u>`; $('kNp').textContent = `${W[0]} ~ ${W[last]} (${last+1}주)`;
+  const over = act.filter(p => p.lastH >= 52);
+  $('kWl').textContent = `${W[last]} 52시간 초과`; $('kW').innerHTML = `${over.length}<u>명</u>`; $('kWp').textContent = over.slice(0,4).map(p => p.name).join(', ') + (over.length > 4 ? ` 외 ${over.length-4}명` : '');
+  const avgAll = rows.filter(p => p.avg != null), ta = avgAll.reduce((a,p) => a+p.avg, 0)/avgAll.length;
+  $('kA').innerHTML = `${f1(ta)}<u>시간</u>`; $('kAp').textContent = `${W[last]} 팀 평균 ${f1(act.reduce((a,p) => a+p.lastH, 0)/act.length)}시간`;
+  const ao = rows.filter(p => p.avg != null && p.avg > lim);
+  $('kO').innerHTML = `${ao.length}<u>명</u>`; $('kOp').textContent = ao.map(p => `${p.name} ${f1(p.avg)}`).join(', ') || '없음';
+  const idx = showAll ? W.map((_,i) => i).filter(i => i <= last) : [last-4,last-3,last-2,last-1,last].filter(i => i >= 0);
+  const leftW = W.length - (last+1);
+  let h = `<thead><tr><th>순위</th><th class="l nm">성명</th><th class="l">동아리</th>${idx.map(i => `<th>${esc(W[i])}</th>`).join('')}<th class="k">평균</th><th>근무 주</th><th>누적</th><th>기준(52×주)</th><th>기준 대비</th>${leftW>0?`<th class="k">남은 가능시간</th><th>남은 ${leftW}주 평균 가능</th>`:''}</tr></thead><tbody>`;
+  L.forEach(p => { const rk = rows.indexOf(p) + 1;
+    h += `<tr class="p" data-n="${esc(p.name)}"><td>${rk}</td><td class="nm">${esc(p.name)}</td><td class="t">${esc(p.team)}</td>${idx.map(i => `<td class="${cls(p.h[i])}">${f1(p.h[i])}</td>`).join('')}<td class="k avg ${p.avg>lim?'bad':''}">${f1(p.avg)}</td><td>${p.n}</td><td>${f1(p.sum)}</td><td>${f0(p.base)}</td><td class="${p.over>0?'bad':'good'}">${p.over>0?'+':''}${f1(p.over)}</td>${leftW>0?`<td class="k">${f1(p.remain)}</td><td class="${p.leftAvg!=null&&p.leftAvg<lim?'bad':''}">${f1(p.leftAvg)}</td>`:''}</tr>`;
+    if(open.has(p.name)){ const cols = idx.length + 8 + (leftW>0?2:0), shown = W.map((w,i) => ({w, v:p.h[i]})).filter((_,i) => i <= last);
+      const mx = 70, g = `grid-template-columns:repeat(${shown.length},minmax(0,1fr))`;
+      h += `<tr class="det"><td colspan="${cols}"><b>${esc(p.name)}</b> <span class="note">입사 ${esc(p.join)} · 전체 ${shown.length}주 · 점선 52시간</span>
+        <div class="bars" style="${g}"><i style="bottom:${52/mx*100}%"></i>${shown.map(o => `<span class="${o.v>=52?'o':o.v>=48?'m':''}" style="height:${o.v?Math.min(100,o.v/mx*100):0}%" title="${esc(o.w)} ${f1(o.v)}시간"></span>`).join('')}</div>
+        <div class="bl" style="${g}">${shown.map(o => `<span>${esc(o.w.replace('월','/').replace('주',''))}<br>${o.v==null?'':Math.round(o.v)}</span>`).join('')}</div></td></tr>`; } });
+  if(!L.length) h += `<tr><td class="l" colspan="20">해당하는 사람이 없습니다.</td></tr>`;
+  $('tb').innerHTML = h + '</tbody>';
+  $('all').textContent = showAll ? '최근 5주만 보기' : '전체 주 보기'; $('all').setAttribute('aria-pressed', showAll);
+  $('foot').textContent = `평균 주 근무시간이 높은 순서입니다. 평균·누적은 근무 기록이 있는 주만 계산합니다(0시간 주 포함). 기준 대비 = 누적 − 52시간×근무 주. 남은 가능시간 = 52시간×${W.length}주(${W[0]}~${W[W.length-1]}) − 누적. 이름을 누르면 그 사람의 전체 주가 그래프로 펼쳐집니다. 자료: ${R.source||''} (${R.updated||''})`;
+}
+
+function fillTeams(){ if(!R) return; const t = [...new Set(R.people.map(p => p.team).filter(Boolean))].sort(); const cur = $('team').value; $('team').innerHTML = '<option value="">전체 동아리</option>' + t.map(x => `<option>${esc(x)}</option>`).join(''); $('team').value = t.includes(cur) ? cur : ''; }
+
+$('all').onclick = () => { showAll = !showAll; render(); };
+$('q').addEventListener('input', render); $('team').addEventListener('change', render);
+$('tb').onclick = e => { const r = e.target.closest('tr.p'); if(!r) return; const n = r.dataset.n; open.has(n) ? open.delete(n) : open.add(n); render(); };
+
+// excel upload: header row with 성명 and week columns like "12월4주"
+$('up').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if(!f || !window.XLSX) return;
+  try { const wb = XLSX.read(await f.arrayBuffer(), {type:'array'}); let out = null;
+    for(const sn of wb.SheetNames){ const A = XLSX.utils.sheet_to_json(wb.Sheets[sn], {header:1, raw:true, defval:null});
+      const hi = A.findIndex(r => r && r.some(c => String(c??'').trim() === '성명')); if(hi < 0) continue;
+      const H = A[hi], ci = k => H.findIndex(c => String(c??'').replace(/\s/g,'') === k);
+      const wk = H.map((c,i) => [i, String(c??'').replace(/\s/g,'')]).filter(([,c]) => /^\d+월\d+주$/.test(c)); if(!wk.length) continue;
+      const iN = ci('성명'), iT = ci('동아리'), iJ = ci('입사일'), iNo = ci('NO');
+      const people = A.slice(hi+1).filter(r => r && r[iN] && typeof r[iNo] === 'number').map(r => ({no:r[iNo], team:String(r[iT]??'').trim(), name:String(r[iN]).trim(), join: typeof r[iJ] === 'number' ? XLSX.SSF.format('yyyy.mm.dd', r[iJ]) : String(r[iJ]??''), h: wk.map(([i]) => typeof r[i] === 'number' ? Math.round(r[i]*100)/100 : null)}));
+      out = {title: String(A[0]?.find(Boolean) ?? ''), weeks: wk.map(([,c]) => c), limit: 52, people, source: f.name, updated: new Date().toLocaleDateString('sv')}; break; }
+    if(!out || !out.people.length){ $('status').textContent = '엑셀에서 「성명」 열과 「○월○주」 열을 찾지 못했습니다.'; return; }
+    if(!db){ $('status').textContent = '저장소에 연결되지 않아 반영하지 못했습니다.'; return; }
+    await db.doc('roster/current').set(out); R = out; fillTeams(); render(); $('status').textContent = `${f.name} 반영 완료 · ${out.people.length}명`;
+  } catch(err){ $('status').textContent = '엑셀을 읽지 못했습니다: ' + (err?.message || err); } };
+
+$('dl').onclick = async () => { const C = calc(); if(!C.rows || !window.XLSX || !dl) return;
+  const {W, last, rows} = C, ws = W.slice(0, last+1);
+  const A = [['순위','동아리','성명','입사일', ...ws, '평균','근무 주','누적','기준','기준 대비','남은 가능시간','남은 주 평균 가능']];
+  rows.forEach((p,i) => A.push([i+1, p.team, p.name, p.join, ...p.h.slice(0,last+1), p.avg!=null?Math.round(p.avg*10)/10:null, p.n, Math.round(p.sum*10)/10, p.base, Math.round(p.over*10)/10, Math.round(p.remain*10)/10, p.leftAvg!=null?Math.round(p.leftAvg*10)/10:null]));
+  const wb = XLSX.utils.book_new(), sh = XLSX.utils.aoa_to_sheet(A); XLSX.utils.book_append_sheet(wb, sh, '주52시간');
+  try { await dl.save({filename:`생산1팀_주52시간_${W[last]}.xlsx`, data: new Uint8Array(XLSX.write(wb, {bookType:'xlsx', type:'array'}))}); } catch(err){ if(err?.code !== 'declined') $('status').textContent = '다운로드하지 못했습니다.'; } };
+
+(async () => {
+  const timer = setTimeout(() => { if(!R) $('status').textContent = '저장소 연결이 늦어지고 있습니다. 잠시 후 다시 열어 주세요.'; }, 10000);
+  try {
+    dl = HUB.dl; if(dl) $('dl').hidden = false;
+    db = await HUB.db('hub/w52');
+    if(!db){ clearTimeout(timer); $('status').textContent = '로그인하지 않았거나 저장소를 쓸 수 없는 화면이라 기록을 불러오지 못했습니다.'; return; }
+    db.doc('roster/current').onSnapshot(s => { clearTimeout(timer); if(!s.exists){ $('status').textContent = '아직 올린 근태 자료가 없습니다. 「엑셀 올리기」로 올려 주세요.'; return; } R = s.data(); R.weeks = Array.isArray(R.weeks) ? R.weeks : Object.values(R.weeks || {}); R.people = (Array.isArray(R.people) ? R.people : Object.values(R.people || {})).filter(Boolean).map(p => ({...p, h: Array.from({length: R.weeks.length}, (_, i) => p.h?.[i] ?? null)})); fillTeams(); render(); $('status').textContent = `자료: ${R.source||''} · ${R.updated||''} 반영 · 매주 근태 엑셀을 「엑셀 올리기」로 올리면 갱신됩니다.`; }, () => { clearTimeout(timer); $('status').textContent = '기록을 불러오지 못했습니다.'; });
+  } catch(err){ clearTimeout(timer); $('status').textContent = '저장소에 연결하지 못했습니다.'; }
+})();
+}
+</script>
+</body>
+</html>
